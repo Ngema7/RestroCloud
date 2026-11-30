@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 88px; }
+  body { @apply bg-soft font-sans text-navy antialiased overflow-x-hidden; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-teal; outline-style: solid; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+}
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-7xl px-5 sm:px-8; }
+  .section-y { @apply py-16 sm:py-20 lg:py-24; }
+}
