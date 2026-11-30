@@ -1,4 +1,5 @@
-import AuthShell from './AuthShell';
+import AuthForm from '@/features/auth/components/AuthForm';
+
 export default function LoginPage() {
-  return <AuthShell title="Log in to RestroCloud" subtitle="Restaurant owners and staff sign in here." switchText="New to RestroCloud?" switchTo="/signup" switchLabel="Get started" />;
+  return <AuthForm mode="login" />;
 }
