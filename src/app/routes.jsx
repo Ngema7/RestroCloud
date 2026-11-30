@@ -8,11 +8,13 @@ import LegalPage from '@/pages/marketing/LegalPage';
 import LoginPage from '@/pages/auth/LoginPage';
 import SignupPage from '@/pages/auth/SignupPage';
 import NotFoundPage from '@/pages/errors/NotFoundPage';
+import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
+import DashboardHome from '@/features/dashboard/pages/DashboardHome';
 
 /**
- * Marketing routes live under MarketingLayout.
- * Future: add <Route path="/app/*" element={<DashboardLayout/>} /> for the restaurant dashboard
- * and <Route path="/admin/*" /> for Super Admin, each with its own layout + route guard.
+ * Marketing pages use MarketingLayout (navbar + footer).
+ * /app is the restaurant dashboard (login required, no marketing navbar).
+ * Later: /admin for Super Admin.
  */
 export default function AppRoutes() {
   return (
@@ -28,6 +30,15 @@ export default function AppRoutes() {
         <Route path="signup" element={<SignupPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
+
+      <Route
+        path="app"
+        element={
+          <ProtectedRoute>
+            <DashboardHome />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }
