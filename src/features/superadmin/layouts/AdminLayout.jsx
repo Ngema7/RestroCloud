@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CreditCard, LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react';
+   import { CreditCard, LayoutDashboard, LogOut, ShieldCheck, Store } from 'lucide-react';
 import Logo from '@/components/common/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 const NAV = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard, badge: true },
+     { to: '/admin/restaurants', label: 'Restaurants', icon: Store },
 ];
 
 export default function AdminLayout() {

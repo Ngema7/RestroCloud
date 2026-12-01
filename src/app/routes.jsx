@@ -17,7 +17,7 @@ import AdminHome from '@/features/superadmin/pages/AdminHome';
 import AdminLayout from '@/features/superadmin/layouts/AdminLayout';
 import AdminPayments from '@/features/superadmin/pages/AdminPayments';
 import DashboardLayout from '@/features/dashboard/layouts/DashboardLayout';
-
+   import AdminRestaurants from '@/features/superadmin/pages/AdminRestaurants';
 
 
 /**
@@ -52,7 +52,7 @@ export default function AppRoutes() {
       >
         <Route index element={<DashboardHome />} />
       </Route>
-      
+
       <Route
         path="app/subscribe"
         element={
@@ -72,6 +72,7 @@ export default function AppRoutes() {
       >
         <Route index element={<AdminHome />} />
         <Route path="payments" element={<AdminPayments />} />
+           <Route path="restaurants" element={<AdminRestaurants />} />
       </Route>
     </Routes>
   );
