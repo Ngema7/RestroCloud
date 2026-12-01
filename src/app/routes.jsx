@@ -12,6 +12,7 @@ import AdminRoute from '@/features/auth/components/AdminRoute';
 import RoleRedirect from '@/features/auth/components/RoleRedirect';
 import OnboardingPage from '@/features/auth/pages/OnboardingPage';
 import DashboardHome from '@/features/dashboard/pages/DashboardHome';
+import SubscribePage from '@/features/subscriptions/pages/SubscribePage';
 import AdminHome from '@/features/superadmin/pages/AdminHome';
 
 /**
@@ -41,6 +42,14 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <DashboardHome />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="app/subscribe"
+        element={
+          <ProtectedRoute>
+            <SubscribePage />
           </ProtectedRoute>
         }
       />

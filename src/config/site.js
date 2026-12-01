@@ -4,6 +4,7 @@ export const BRAND = {
   email: 'hello@restrocloud.com',
   phone: '+977-1-0000000',
   location: 'Kathmandu, Nepal',
+  whatsapp: '9779820229887', 
 };
 
 export const NAV_LINKS = [
