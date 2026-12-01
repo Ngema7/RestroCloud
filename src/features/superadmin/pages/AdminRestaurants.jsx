@@ -35,10 +35,11 @@ function timeInfo(endsAt) {
 function waLink(r) {
   if (!r.owner_phone) return null;
   const date = r.sub_ends_at ? fmtDate(r.sub_ends_at) : '';
+  const place = r.restaurant_name || 'your account';
   const text =
     r.info.kind === 'active'
-      ? `Hello ${r.owner_name || ''}, your RestroCloud ${r.plan_name || ''} plan for ${r.name} ends on ${date} (${r.info.label}). Please renew to keep your restaurant running.`
-      : `Hello ${r.owner_name || ''}, your RestroCloud plan for ${r.name} has expired${date ? ` on ${date}` : ''}. Please renew to keep your restaurant and its data safe.`;
+      ? `Hello ${r.owner_name || ''}, your RestroCloud ${r.plan_name || ''} plan for ${place} ends on ${date} (${r.info.label}). Please renew to keep your restaurant running.`
+      : `Hello ${r.owner_name || ''}, your RestroCloud plan for ${place} has expired${date ? ` on ${date}` : ''}. Please renew to keep your restaurant and its data safe.`;
   return `https://wa.me/977${r.owner_phone}?text=${encodeURIComponent(text)}`;
 }
 
@@ -48,6 +49,7 @@ function Row({ item, plans, onChanged }) {
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const hasRestaurant = Boolean(item.restaurant_id);
   const suspended = item.status === 'suspended';
   const link = waLink(item);
 
@@ -66,37 +68,40 @@ function Row({ item, plans, onChanged }) {
   };
 
   const savePlan = () =>
-    run('plan', () => supabase.rpc('admin_set_restaurant_plan', { p_id: item.id, p_plan_code: planCode }));
+    run('plan', () => supabase.rpc('admin_set_restaurant_plan', { p_id: item.restaurant_id, p_plan_code: planCode }));
 
   const suspend = () => {
     if (note.trim().length < 3) { setError('Write a short reason before suspending.'); return; }
-    run('status', () => supabase.rpc('admin_set_restaurant_status', { p_id: item.id, p_status: 'suspended', p_note: note.trim() }));
+    run('status', () => supabase.rpc('admin_set_restaurant_status', { p_id: item.restaurant_id, p_status: 'suspended', p_note: note.trim() }));
   };
 
   const reactivate = () =>
-    run('status', () => supabase.rpc('admin_set_restaurant_status', { p_id: item.id, p_status: 'active', p_note: note.trim() }));
+    run('status', () => supabase.rpc('admin_set_restaurant_status', { p_id: item.restaurant_id, p_status: 'active', p_note: note.trim() }));
 
   return (
     <li className="p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="truncate text-base font-extrabold">{item.name}</h3>
+            {hasRestaurant ? (
+              <h3 className="truncate text-base font-extrabold">{item.restaurant_name}</h3>
+            ) : (
+              <h3 className="text-base font-extrabold text-amber-700">Restaurant not created yet</h3>
+            )}
             {suspended && <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-bold text-red-700">Suspended</span>}
-            {item.status === 'pending' && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-700">Pending</span>}
           </div>
-          <p className="text-xs text-slate-brand">{item.slug}.{ROOT}</p>
+          {hasRestaurant && <p className="text-xs text-slate-brand">{item.slug}.{ROOT}</p>}
           <p className="mt-2 text-sm font-semibold">{item.owner_name || 'Unnamed owner'}</p>
-          <p className="break-all text-xs text-slate-brand">
-            {item.owner_email}{item.owner_phone ? ` · +977 ${item.owner_phone}` : ''}
-          </p>
+          <p className="break-all text-xs text-slate-brand">{item.owner_email}</p>
+          <p className="text-xs text-slate-brand">{item.owner_phone ? `+977 ${item.owner_phone}` : 'No phone number'}</p>
         </div>
 
         <div className="text-right">
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${TONES[item.info.tone]}`}>{item.info.label}</span>
-          {item.sub_ends_at && <p className="mt-1 text-xs text-slate-brand">Ends {fmtDate(item.sub_ends_at)}</p>}
+          <p className="mt-1 text-xs text-slate-brand">Expires {fmtDate(item.sub_ends_at)}</p>
           <p className="text-xs text-slate-brand">
-            {item.plan_name || 'No plan'}{item.sub_cycle ? ` · ${item.sub_cycle}` : ''} · Staff {item.staff_count}/{item.max_staff ?? 0}
+            {item.plan_name || 'No plan'} · {item.sub_cycle}
+            {hasRestaurant ? ` · Staff ${item.staff_count}/${item.max_staff ?? 0}` : ''}
           </p>
         </div>
       </div>
@@ -107,18 +112,20 @@ function Row({ item, plans, onChanged }) {
             <MessageCircle size={15} /> WhatsApp
           </a>
         )}
-        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:bg-soft">
-          <Settings2 size={15} /> Manage
-        </button>
+        {hasRestaurant && (
+          <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-line px-4 py-1.5 text-sm font-semibold hover:bg-soft">
+            <Settings2 size={15} /> Manage
+          </button>
+        )}
       </div>
 
-      {open && (
+      {open && hasRestaurant && (
         <div className="mt-4 grid gap-4 rounded-xl bg-soft p-4 md:grid-cols-2">
           <div>
-            <label htmlFor={`plan-${item.id}`} className="text-sm font-semibold">Plan</label>
+            <label htmlFor={`plan-${item.owner_id}`} className="text-sm font-semibold">Plan</label>
             <div className="mt-1.5 flex gap-2">
-              <select id={`plan-${item.id}`} value={planCode} onChange={(e) => setPlanCode(e.target.value)}
+              <select id={`plan-${item.owner_id}`} value={planCode} onChange={(e) => setPlanCode(e.target.value)}
                 className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/30">
                 {!item.plan_code && <option value="">Select plan</option>}
                 {plans.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}
@@ -132,8 +139,8 @@ function Row({ item, plans, onChanged }) {
           </div>
 
           <div>
-            <label htmlFor={`note-${item.id}`} className="text-sm font-semibold">{suspended ? 'Reactivate' : 'Suspend'}</label>
-            <input id={`note-${item.id}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300}
+            <label htmlFor={`note-${item.owner_id}`} className="text-sm font-semibold">{suspended ? 'Reactivate' : 'Suspend'}</label>
+            <input id={`note-${item.owner_id}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300}
               placeholder={suspended ? 'Note (optional)' : 'Reason (required)'}
               className="mt-1.5 w-full rounded-xl border border-line bg-white px-3 py-2 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/30" />
             {suspended ? (
@@ -171,7 +178,7 @@ function Box({ id, title, hint, rows, tone, empty, plans, onChanged }) {
         <p className="border-t border-line px-5 py-8 text-center text-sm text-slate-brand">{empty}</p>
       ) : (
         <ul className="divide-y divide-line border-t border-line">
-          {rows.map((r) => <Row key={r.id} item={r} plans={plans} onChanged={onChanged} />)}
+          {rows.map((r) => <Row key={r.owner_id} item={r} plans={plans} onChanged={onChanged} />)}
         </ul>
       )}
     </section>
@@ -205,15 +212,14 @@ export default function AdminRestaurants() {
   const groups = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = rows
-      .filter((r) => !q || [r.name, r.slug, r.owner_name, r.owner_email, r.owner_phone].some((v) => v?.toLowerCase().includes(q)))
+      .filter((r) => !q || [r.restaurant_name, r.slug, r.owner_name, r.owner_email, r.owner_phone].some((v) => v?.toLowerCase().includes(q)))
       .map((r) => ({ ...r, info: timeInfo(r.sub_ends_at) }));
-    // Least time left first. Expired: longest-expired first. No subscription: last.
-    const end = (r) => (r.sub_ends_at ? new Date(r.sub_ends_at).getTime() : Number.MAX_SAFE_INTEGER);
-    const byEnd = (a, b) => end(a) - end(b);
+    // Soonest expiry first. Expired: the longest-expired first.
+    const byEnd = (a, b) => new Date(a.sub_ends_at).getTime() - new Date(b.sub_ends_at).getTime();
     return {
       monthly: list.filter((r) => r.info.kind === 'active' && r.sub_cycle === 'monthly').sort(byEnd),
       yearly: list.filter((r) => r.info.kind === 'active' && r.sub_cycle === 'yearly').sort(byEnd),
-      expired: list.filter((r) => r.info.kind !== 'active').sort(byEnd),
+      expired: list.filter((r) => r.info.kind === 'expired').sort(byEnd),
     };
   }, [rows, search]);
 
@@ -237,7 +243,7 @@ export default function AdminRestaurants() {
         <div className="relative min-w-[14rem] flex-1">
           <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-brand" />
           <input type="search" aria-label="Search restaurants" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search name, address, owner, email or phone"
+            placeholder="Search restaurant, owner, email or phone"
             className="w-full rounded-full border border-line bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/30" />
         </div>
         <div className="flex gap-2">
