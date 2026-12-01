@@ -14,7 +14,8 @@ import OnboardingPage from '@/features/auth/pages/OnboardingPage';
 import DashboardHome from '@/features/dashboard/pages/DashboardHome';
 import SubscribePage from '@/features/subscriptions/pages/SubscribePage';
 import AdminHome from '@/features/superadmin/pages/AdminHome';
-
+import AdminLayout from '@/features/superadmin/layouts/AdminLayout';
+import AdminPayments from '@/features/superadmin/pages/AdminPayments';
 /**
  * Marketing pages use MarketingLayout (navbar + footer).
  * /onboarding, /app and /admin are standalone (no marketing navbar).
@@ -54,14 +55,17 @@ export default function AppRoutes() {
         }
       />
 
-      <Route
+        <Route
         path="admin"
         element={
           <AdminRoute>
-            <AdminHome />
+            <AdminLayout />
           </AdminRoute>
         }
-      />
+      >
+        <Route index element={<AdminHome />} />
+        <Route path="payments" element={<AdminPayments />} />
+      </Route>
     </Routes>
   );
 }
