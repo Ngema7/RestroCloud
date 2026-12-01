@@ -79,7 +79,7 @@ export default function Hero() {
             Digitize your restaurant with RestroCloud — from online presence to QR ordering, order management and more.
           </p>
           <div className="mt-7 flex flex-wrap gap-3">
-            <Button to="/signup" size="lg" className="h-cta">Get Started Free →</Button>
+            <Button to="/login" size="lg" className="h-cta">Login →</Button>
             <Button variant="secondary" size="lg" className="h-cta" onClick={() => setDemoOpen(true)}>
               <span className="grid h-6 w-6 place-items-center rounded-full bg-navy text-white"><Play size={11} fill="currentColor" /></span> Watch Demo
             </Button>

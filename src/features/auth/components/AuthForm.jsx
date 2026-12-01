@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import Button from '@/components/common/Button';
+import { useRef, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { Bell, ClipboardList, Loader2, QrCode, ShieldCheck, BarChart3 } from 'lucide-react';
+import Logo, { LogoMark } from '@/components/common/Logo';
 import { useAuth } from '@/context/AuthContext';
 import { isSupabaseConfigured } from '@/lib/supabase';
-
-const input =
-  'mt-1.5 w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none focus:border-teal focus:ring-2 focus:ring-teal/30';
+import useGsapContext from '@/hooks/useGsapContext';
+import { gsap } from '@/lib/gsap';
 
 const GoogleIcon = () => (
   <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden="true">
@@ -17,144 +16,121 @@ const GoogleIcon = () => (
   </svg>
 );
 
-export default function AuthForm({ mode }) {
-  const isSignup = mode === 'signup';
-  const { user, signInWithPassword, signUp, signInWithGoogle } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  // After login, /after-login decides: admin -> /admin, everyone else -> /app
-  const redirectTo = location.state?.from || '/after-login';
+const POINTS = [
+  { icon: QrCode, title: 'QR ordering for every table', text: 'Customers scan, order and you receive it instantly.' },
+  { icon: ClipboardList, title: 'Orders, staff and billing', text: 'Run the whole restaurant from one dashboard.' },
+  { icon: BarChart3, title: 'Know how your business is doing', text: 'Sales and popular items at a glance.' },
+];
 
-  const [form, setForm] = useState({ fullName: '', email: '', password: '' });
-  const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [notice, setNotice] = useState('');
-  const [showPw, setShowPw] = useState(false);
+export default function AuthForm() {
+  const { user, signInWithGoogle } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const root = useRef(null);
 
-  // Already logged in: skip the form
+  // fromTo + clearProps: safe with React StrictMode (always ends fully visible)
+  useGsapContext(root, () => {
+    const clear = 'opacity,transform';
+    gsap.fromTo('.a-card', { y: 32, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7, ease: 'power3.out', clearProps: clear });
+    gsap.fromTo('.a-point', { x: -20, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, stagger: 0.12, delay: 0.3, ease: 'power3.out', clearProps: clear });
+    gsap.fromTo('.a-item', { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, delay: 0.25, ease: 'power3.out', clearProps: clear });
+    gsap.to('.a-chip', { y: -8, duration: 2.4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    gsap.to('.a-glow', { scale: 1.15, duration: 4, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  }, []);
+
+  // Already logged in: skip this page
   if (user) return <Navigate to="/after-login" replace />;
 
-  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-
-  const validate = () => {
-    const e = {};
-    if (isSignup && !form.fullName.trim()) e.fullName = 'Enter your name.';
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = 'Enter a valid email address.';
-    if (form.password.length < 8) e.password = 'Use at least 8 characters.';
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  };
-
-  const onSubmit = async (ev) => {
-    ev.preventDefault();
-    setFormError('');
-    setNotice('');
-    if (!validate()) return;
-
+  const onGoogle = async () => {
+    setError('');
     setBusy(true);
-    try {
-      if (isSignup) {
-        const { data, error } = await signUp(form.email.trim(), form.password, form.fullName.trim());
-        if (error) throw error;
-        if (!data.session) setNotice('Check your email to confirm your account, then log in.');
-        else navigate('/after-login', { replace: true });
-      } else {
-        const { error } = await signInWithPassword(form.email.trim(), form.password);
-        if (error) throw error;
-        navigate(redirectTo, { replace: true });
-      }
-    } catch (err) {
-      setFormError(err.message || 'Something went wrong. Try again.');
-    } finally {
+    const { error: err } = await signInWithGoogle();
+    if (err) {
+      setError(err.message || 'Could not start Google sign-in. Try again.');
       setBusy(false);
     }
   };
 
-  const onGoogle = async () => {
-    setFormError('');
-    const { error } = await signInWithGoogle();
-    if (error) setFormError(error.message);
-  };
-
   return (
-    <section className="grid min-h-screen place-items-center bg-soft px-5 pb-16 pt-28">
-      <div className="w-full max-w-md rounded-3xl border border-line bg-white p-7 shadow-lift sm:p-8">
-        <h1 className="text-center text-2xl font-extrabold">
-          {isSignup ? 'Create your account' : 'Log in to RestroCloud'}
-        </h1>
-        <p className="mt-2 text-center text-sm text-slate-brand">
-          {isSignup ? 'Start managing your restaurant in one place.' : 'Restaurant owners and staff sign in here.'}
-        </p>
+    <section ref={root} className="bg-soft px-4 pb-16 pt-28 sm:px-6 lg:pt-32">
+      <div className="a-card mx-auto grid max-w-4xl overflow-hidden rounded-3xl border border-line bg-white shadow-lift md:grid-cols-[1.05fr_1fr]">
+        {/* Brand panel (tablet and up) */}
+        <aside className="relative hidden flex-col justify-between overflow-hidden bg-navy p-8 text-white md:flex">
+          <div className="a-glow pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-teal/25 blur-3xl" aria-hidden="true" />
+          <div className="pointer-events-none absolute -bottom-24 -left-10 h-56 w-56 rounded-full bg-teal/10 blur-3xl" aria-hidden="true" />
 
-        {!isSupabaseConfigured && (
-          <p role="alert" className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-            Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env, then restart the dev server.
+          <div className="relative">
+            <Logo dark />
+            <h2 className="mt-8 text-2xl font-extrabold leading-snug">
+              One platform for your <span className="text-teal">whole restaurant</span>
+            </h2>
+            <ul className="mt-6 space-y-5">
+              {POINTS.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="a-point flex gap-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal/15 text-teal">
+                    <Icon size={18} />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-bold">{title}</span>
+                    <span className="block text-xs leading-relaxed text-slate-300">{text}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="a-chip relative mt-8 flex w-fit items-center gap-3 rounded-2xl border border-white/10 bg-white/10 px-4 py-3 backdrop-blur-sm" aria-hidden="true">
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-teal text-white"><Bell size={16} /></span>
+            <span className="leading-tight">
+              <span className="block text-sm font-bold">New Order</span>
+              <span className="block text-xs text-slate-300">Table #5</span>
+            </span>
+          </div>
+        </aside>
+
+        {/* Login panel */}
+        <div className="flex flex-col justify-center p-7 sm:p-10">
+          <div className="a-item mb-5 flex justify-center md:hidden">
+            <LogoMark className="h-12 w-12" />
+          </div>
+          <h1 className="a-item text-center text-2xl font-extrabold sm:text-3xl md:text-left">Welcome to RestroCloud</h1>
+          <p className="a-item mt-2 text-center text-sm leading-relaxed text-slate-brand md:text-left">
+            Sign in with Google to manage your restaurant. New here? We’ll create your owner account the first time you sign in.
           </p>
-        )}
 
-        <Button variant="secondary" className="mt-6 w-full" onClick={onGoogle} disabled={!isSupabaseConfigured}>
-          <GoogleIcon /> Continue with Google
-        </Button>
-
-        <div className="my-5 flex items-center gap-3 text-xs text-slate-brand">
-          <span className="h-px flex-1 bg-line" /> or continue with email <span className="h-px flex-1 bg-line" />
-        </div>
-
-        <form onSubmit={onSubmit} noValidate className="space-y-4">
-          {isSignup && (
-            <div>
-              <label htmlFor="fullName" className="text-sm font-semibold">Full name</label>
-              <input id="fullName" autoComplete="name" value={form.fullName} onChange={set('fullName')} aria-invalid={!!errors.fullName} className={input} />
-              {errors.fullName && <p className="mt-1 text-xs text-red-600">{errors.fullName}</p>}
-            </div>
+          {!isSupabaseConfigured && (
+            <p role="alert" className="mt-5 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+              Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to .env, then restart the dev server.
+            </p>
           )}
 
-          <div>
-            <label htmlFor="email" className="text-sm font-semibold">Email</label>
-            <input id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} aria-invalid={!!errors.email} className={input} />
-            {errors.email && <p className="mt-1 text-xs text-red-600">{errors.email}</p>}
+          {/* Wrapper is animated; the button itself keeps its CSS hover transition */}
+          <div className="a-item mt-7">
+            <button
+              type="button"
+              onClick={onGoogle}
+              disabled={busy || !isSupabaseConfigured}
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-line bg-white px-6 py-3.5 text-base font-semibold text-navy shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-teal hover:shadow-teal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal disabled:pointer-events-none disabled:opacity-60"
+            >
+              {busy ? <Loader2 size={20} className="animate-spin text-teal" /> : <GoogleIcon />}
+              {busy ? 'Opening Google…' : 'Continue with Google'}
+            </button>
           </div>
 
-          <div>
-            <label htmlFor="password" className="text-sm font-semibold">Password</label>
-            <div className="relative">
-              <input
-                id="password"
-                type={showPw ? 'text' : 'password'}
-                autoComplete={isSignup ? 'new-password' : 'current-password'}
-                value={form.password}
-                onChange={set('password')}
-                aria-invalid={!!errors.password}
-                className={`${input} pr-11`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw((s) => !s)}
-                aria-label={showPw ? 'Hide password' : 'Show password'}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-brand"
-              >
-                {showPw ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.password && <p className="mt-1 text-xs text-red-600">{errors.password}</p>}
-          </div>
+          {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-          {formError && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{formError}</p>}
-          {notice && <p role="status" className="rounded-xl bg-teal-light/60 p-3 text-sm text-navy">{notice}</p>}
+          <p className="a-item mt-5 flex items-center justify-center gap-2 text-xs text-slate-brand md:justify-start">
+            <ShieldCheck size={15} className="text-teal-dark" />
+            Secure sign-in. We never see your Google password.
+          </p>
 
-          <Button type="submit" className="w-full disabled:opacity-60" disabled={busy || !isSupabaseConfigured}>
-            {busy && <Loader2 size={18} className="animate-spin" />}
-            {isSignup ? 'Create account' : 'Log in'}
-          </Button>
-        </form>
-
-        <p className="mt-5 text-center text-sm text-slate-brand">
-          {isSignup ? 'Already have an account?' : 'New to RestroCloud?'}{' '}
-          <Link to={isSignup ? '/login' : '/signup'} className="font-semibold text-teal-dark hover:underline">
-            {isSignup ? 'Log in' : 'Get started'}
-          </Link>
-        </p>
+          <p className="a-item mt-6 border-t border-line pt-5 text-center text-xs text-slate-brand md:text-left">
+            By continuing you agree to our{' '}
+            <Link to="/terms" className="font-semibold text-navy underline-offset-2 hover:text-teal-dark hover:underline">Terms of Service</Link>{' '}
+            and{' '}
+            <Link to="/privacy" className="font-semibold text-navy underline-offset-2 hover:text-teal-dark hover:underline">Privacy Policy</Link>.
+          </p>
+        </div>
       </div>
     </section>
   );

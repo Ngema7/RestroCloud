@@ -97,9 +97,8 @@ export default function Navbar() {
               )
             )}
           </div>
-          <div className="hidden items-center gap-3 lg:flex">
-            <Button to="/login" variant="secondary" size="sm" className="shadow-card">Login</Button>
-            <Button to="/signup" size="sm">Get Started Free →</Button>
+          <div className="hidden items-center lg:flex">
+            <Button to="/login" size="sm">Login</Button>
           </div>
           <button
             type="button"
@@ -147,9 +146,8 @@ export default function Navbar() {
             </li>
           ))}
         </ul>
-        <div className="mt-6 grid gap-3">
-          <Button to="/login" variant="secondary" onClick={closeMenu}>Login</Button>
-          <Button to="/signup" onClick={closeMenu}>Get Started Free →</Button>
+        <div className="mt-6">
+          <Button to="/login" className="w-full" onClick={closeMenu}>Login</Button>
         </div>
       </div>
     </>

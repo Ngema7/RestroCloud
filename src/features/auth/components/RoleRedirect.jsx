@@ -3,7 +3,7 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
 export default function RoleRedirect() {
-  const { user, isAdmin, loading } = useAuth();
+  const { user, isAdmin, profileCompleted, loading } = useAuth();
 
   if (loading) {
     return (
@@ -13,5 +13,6 @@ export default function RoleRedirect() {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  if (!profileCompleted) return <Navigate to="/onboarding" replace />;
   return <Navigate to={isAdmin ? '/admin' : '/app'} replace />;
 }

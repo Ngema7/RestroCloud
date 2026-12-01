@@ -28,7 +28,7 @@ export default function FinalCta() {
               <p className="mt-2 max-w-xl text-slate-300">Join restaurants embracing smarter and simpler restaurant management with RestroCloud.</p>
             </div>
           </div>
-          <Button to="/signup" size="lg">Get Started Free →</Button>
+          
         </div>
       </div>
     </section>
