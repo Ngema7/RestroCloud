@@ -16,6 +16,10 @@ import SubscribePage from '@/features/subscriptions/pages/SubscribePage';
 import AdminHome from '@/features/superadmin/pages/AdminHome';
 import AdminLayout from '@/features/superadmin/layouts/AdminLayout';
 import AdminPayments from '@/features/superadmin/pages/AdminPayments';
+import DashboardLayout from '@/features/dashboard/layouts/DashboardLayout';
+
+
+
 /**
  * Marketing pages use MarketingLayout (navbar + footer).
  * /onboarding, /app and /admin are standalone (no marketing navbar).
@@ -38,14 +42,17 @@ export default function AppRoutes() {
       <Route path="after-login" element={<RoleRedirect />} />
       <Route path="onboarding" element={<OnboardingPage />} />
 
-      <Route
+           <Route
         path="app"
         element={
           <ProtectedRoute>
-            <DashboardHome />
+            <DashboardLayout />
           </ProtectedRoute>
         }
-      />
+      >
+        <Route index element={<DashboardHome />} />
+      </Route>
+      
       <Route
         path="app/subscribe"
         element={
