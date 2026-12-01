@@ -22,7 +22,8 @@ export default function AuthForm({ mode }) {
   const { user, signInWithPassword, signUp, signInWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const redirectTo = location.state?.from || '/app';
+  // After login, /after-login decides: admin -> /admin, everyone else -> /app
+  const redirectTo = location.state?.from || '/after-login';
 
   const [form, setForm] = useState({ fullName: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -32,7 +33,7 @@ export default function AuthForm({ mode }) {
   const [busy, setBusy] = useState(false);
 
   // Already logged in: skip the form
-  if (user) return <Navigate to="/app" replace />;
+  if (user) return <Navigate to="/after-login" replace />;
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
@@ -57,7 +58,7 @@ export default function AuthForm({ mode }) {
         const { data, error } = await signUp(form.email.trim(), form.password, form.fullName.trim());
         if (error) throw error;
         if (!data.session) setNotice('Check your email to confirm your account, then log in.');
-        else navigate('/app', { replace: true });
+        else navigate('/after-login', { replace: true });
       } else {
         const { error } = await signInWithPassword(form.email.trim(), form.password);
         if (error) throw error;

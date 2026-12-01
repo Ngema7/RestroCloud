@@ -10,7 +10,9 @@ import SignupPage from '@/pages/auth/SignupPage';
 import NotFoundPage from '@/pages/errors/NotFoundPage';
 import ProtectedRoute from '@/features/auth/components/ProtectedRoute';
 import DashboardHome from '@/features/dashboard/pages/DashboardHome';
-
+import RoleRedirect from '@/features/auth/components/RoleRedirect';
+import AdminRoute from '@/features/auth/components/AdminRoute';
+import AdminHome from '@/features/superadmin/pages/AdminHome';
 /**
  * Marketing pages use MarketingLayout (navbar + footer).
  * /app is the restaurant dashboard (login required, no marketing navbar).
@@ -37,6 +39,16 @@ export default function AppRoutes() {
           <ProtectedRoute>
             <DashboardHome />
           </ProtectedRoute>
+        }
+      />
+            <Route path="after-login" element={<RoleRedirect />} />
+
+      <Route
+        path="admin"
+        element={
+          <AdminRoute>
+            <AdminHome />
+          </AdminRoute>
         }
       />
     </Routes>
